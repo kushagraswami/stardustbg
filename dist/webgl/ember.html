@@ -12,46 +12,91 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Pointcloud walk: ash sphere</title>
 <style>
-:root{color-scheme:dark;--ink:#f2f2f2;--bg:#0b0b0c;--line:#8a8a90}
+:root{color-scheme:dark;--ink:#f2f2f2;--dim:#a9a9b0;--bg:#000;--accent:#a9bcff;--glass:rgba(10,10,12,.62);--edge:rgba(255,255,255,.09);--track:rgba(255,255,255,.16)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:64rem;margin:0 auto;padding:24px 16px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
-h1{flex:1 0 100%;margin:0;font-size:1.5rem;line-height:1.2}
-.lead{flex:1 0 100%;margin:0;max-width:42rem}
-#stage{position:relative;flex:1 1 320px;max-width:min(100%,calc(80vh * 9 / 16));aspect-ratio:9/16;background:#000;border-radius:4px;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
-.nogl{position:absolute;inset:auto 16px 16px;margin:0}
-#panel{flex:999 1 280px;min-width:0;display:grid;gap:18px}
-.knob{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+/* the scene: the whole window, so its centre is the centre of any screen */
+#stage{position:fixed;inset:0;background:#000}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.nogl{position:absolute;inset:50% 24px auto;transform:translateY(-50%);margin:0;text-align:center;color:var(--dim)}
+/* a quiet wordmark, the only text left on screen */
+.mark{position:fixed;z-index:2;top:calc(20px + env(safe-area-inset-top));left:calc(22px + env(safe-area-inset-left));margin:0;font:500 .72rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:rgba(242,242,242,.55);pointer-events:none}
+/* the Tune toggle */
+#tuneToggle{position:fixed;z-index:4;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 14px;font:500 .8rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:999px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);cursor:pointer;transition:background .2s,border-color .2s}
+#tuneToggle:hover{border-color:rgba(255,255,255,.28)}
+#tuneToggle svg{width:16px;height:16px;flex:none}
+#tuneToggle .x{display:none}
+body.tuning #tuneToggle .x{display:block}
+body.tuning #tuneToggle .sl{display:none}
+/* the sheet: hidden + inert when closed; a right-hand panel on wide screens */
+#tune{position:fixed;z-index:3;top:calc(68px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--edge);border-radius:18px;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 20px 60px rgba(0,0,0,.5);opacity:0;transform:translateX(16px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+#tune.open{opacity:1;transform:none}
+#tune[hidden]{display:none}
+#tune .scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:22px 22px 18px;display:grid;gap:22px;align-content:start;scrollbar-width:thin}
+#tune h1{margin:0;font:600 1.15rem/1.25 system-ui,sans-serif;letter-spacing:-.01em}
+.lead{margin:6px 0 0;color:var(--dim);font-size:.88rem}
+#panel{display:grid;gap:22px}
+#panel section{display:grid;gap:12px}
+h2{margin:0;font:500 .68rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.scenes{display:flex;gap:6px;padding:4px;background:rgba(255,255,255,.05);border-radius:999px}
+.pill{flex:1;position:relative}
+.pill input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.pill span{display:flex;align-items:center;justify-content:center;min-height:38px;border-radius:999px;font-size:.88rem;color:var(--dim);transition:background .2s,color .2s}
+.pill input:checked+span{background:var(--ink);color:#000}
+.pill input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.knobs{display:grid;gap:14px}
+.knob{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.knob label,.knob .lbl{font-size:.9rem}
 .knob input[type=range],.knob select,.swatches{grid-column:1 / -1}
-.knob input[type=range]{width:100%;min-height:44px}
-select{min-height:44px;font:inherit;color:#000}
-output{font:500 .875rem/1 ui-monospace,monospace}
-.check{display:flex;align-items:center;gap:10px;min-height:44px}
-.check input{width:20px;height:20px}
-.swatches{display:flex;gap:10px}
-.swatch{display:inline-block;width:44px;height:44px;border-radius:50%;position:relative;cursor:pointer}
-.swatch input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+output{font:500 .78rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:transparent;cursor:pointer;--fill:0%}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--track) var(--fill))}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:3px;border-radius:3px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 0 0 4px rgba(169,188,255,.18)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 0 0 4px rgba(169,188,255,.18)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent)}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px var(--accent)}
+select{min-height:40px;padding:0 10px;font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px}
+select option{color:#000}
+.swatches{display:flex;gap:10px;margin-top:4px}
+.swatch{display:inline-block;width:32px;height:32px;border-radius:50%;position:relative;cursor:pointer}
+.swatch input{position:absolute;inset:-6px;margin:0;opacity:0;cursor:pointer}
 .swatch:has(input:checked){outline:2px solid var(--ink);outline-offset:3px}
-.swatch:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-button{min-height:44px;padding:0 16px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:4px;cursor:pointer}
+.swatch:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{min-height:42px;padding:0 14px;font:inherit;font-size:.88rem;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:10px;cursor:pointer;transition:background .2s,border-color .2s}
+.actions button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22)}
 button[aria-pressed=true]{background:var(--ink);color:#000}
-footer{flex:1 0 100%;font:.875rem/1.5 ui-monospace,monospace;color:#c8c8cc;max-width:42rem}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+footer{font:.72rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8d8d94;border-top:1px solid var(--edge);padding-top:14px}
+footer kbd{font:inherit;padding:1px 5px;border:1px solid var(--edge);border-radius:4px}
 a{color:inherit}
+/* phones: a bottom sheet that leaves the top half of the scene in view */
+@media (max-width:640px){
+#tune{top:auto;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:58vh;border-radius:20px;transform:translateY(24px)}
+#tune .scroll{padding:18px 18px 16px}
+.lead{display:none}
+}
+@media (prefers-reduced-motion:reduce){#tune,#tuneToggle,.pill span{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<h1>Pointcloud walk: ash sphere</h1>
-<p class="lead">A sphere of ash lit from inside, drawn live from points; its shape keeps changing. Every setting is in the address, so a copied link opens your version.</p>
 <div id="stage"></div>
+<p class="mark" aria-hidden="true">Pointcloud walk</p>
+<button id="tuneToggle" type="button" aria-expanded="false" aria-controls="tune"><svg class="sl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4h7M13 4h1M2 12h2M8 12h6"/><circle cx="11" cy="4" r="1.8"/><circle cx="6" cy="12" r="1.8"/></svg><svg class="x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg><span class="label">Tune</span></button>
+<aside id="tune" aria-label="Tune the scene" hidden inert>
+<div class="scroll">
+<header><h1>Pointcloud walk: ash sphere</h1><p class="lead">A sphere of ash lit from inside, drawn live from points; its shape keeps changing. Every setting is in the address, so a copied link opens your version.</p></header>
 <div id="panel"></div>
-<footer>After reels by @adrianaonen and @incrprl.dsgn, made in TouchDesigner; this is a procedural WebGL take, no scan and no footage. MIT, by Eryk Orłowski. <a href="https://hretheum.com/play/pointcloud?scene=ember">Live version on hretheum.com</a></footer>
-</main>
+<footer>After reels by @adrianaonen and @incrprl.dsgn, made in TouchDesigner; a procedural WebGL take, no scan and no footage. MIT, by Eryk Orłowski. <a href="https://hretheum.com/play/pointcloud">Live version</a>.<br><kbd>T</kbd> tune · <kbd>Esc</kbd> close</footer>
+</div>
+</aside>
 <script>
 (() => {
   // webgl/params.ts
@@ -168,80 +213,150 @@ a{color:inherit}
     ember: "Ember colour"
   };
   var STATE_LABELS = { cycle: "All in turn", sphere: "Sphere", twin: "Twin", plume: "Plume", torn: "Torn", burst: "Burst" };
+  var SCENE_LABELS = { alley: "Alley", ember: "Ash sphere" };
+  var ARIA = { alley: "A night walk through a park as a point cloud", ember: "A sphere of ash lit from inside" };
   function el(tag, props = {}, ...kids) {
     const e = Object.assign(document.createElement(tag), props);
     e.append(...kids);
     return e;
   }
-  function start(scene, mount) {
+  function start(initial, mounts) {
     const stage = document.getElementById("stage");
+    const sheet = document.getElementById("tune");
+    const toggle = document.getElementById("tuneToggle");
     const panel = document.getElementById("panel");
-    const canvas = el("canvas");
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", scene === "alley" ? "A night walk through a park as a point cloud" : "A sphere of ash lit from inside");
-    stage.append(canvas);
-    let p = { ...parseParams(new URLSearchParams(location.search)), scene };
-    let paused = false;
-    const engine = mount(canvas, (() => scene === "alley" ? p.alley : p.ember));
-    if (!engine) {
-      stage.append(el("p", { className: "nogl", textContent: "This browser has no WebGL, so the scene cannot be drawn here." }));
-      return;
-    }
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) paused = true;
-    engine.setPaused(paused);
-    const controls = [];
-    const sync = () => controls.forEach((f) => f());
-    const save = () => {
-      const q = new URLSearchParams(toQuery(p));
-      q.delete(KEYS.scene);
+    const available = Object.keys(mounts).filter((s) => mounts[s]);
+    const query = new URLSearchParams(location.search);
+    const asked = query.get(KEYS.scene);
+    let p = { ...parseParams(query), scene: asked && mounts[asked] ? asked : initial };
+    let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let engine = null;
+    const setOpen = (open, focus = true) => {
+      document.body.classList.toggle("tuning", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.querySelector(".label").textContent = open ? "Close" : "Tune";
+      if (open) {
+        sheet.hidden = false;
+        sheet.inert = false;
+        requestAnimationFrame(() => sheet.classList.add("open"));
+        if (focus) sheet.querySelector("input,select,button")?.focus({ preventScroll: true });
+      } else {
+        sheet.classList.remove("open");
+        sheet.inert = true;
+        const done = () => {
+          if (!sheet.classList.contains("open")) sheet.hidden = true;
+        };
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) done();
+        else sheet.addEventListener("transitionend", done, { once: true });
+        if (focus) toggle.focus({ preventScroll: true });
+      }
+      const q = new URLSearchParams(location.search);
+      if (open) q.set("tune", "1");
+      else q.delete("tune");
       history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
     };
+    toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+    addEventListener("keydown", (e) => {
+      const typing = e.target instanceof HTMLInputElement && e.target.type !== "range" && e.target.type !== "radio";
+      if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") setOpen(false);
+      else if ((e.key === "t" || e.key === "T") && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+    const save = () => {
+      const q = new URLSearchParams(toQuery(p));
+      if (available.length < 2) q.delete(KEYS.scene);
+      if (toggle.getAttribute("aria-expanded") === "true") q.set("tune", "1");
+      history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
+    };
+    const mountScene = () => {
+      engine?.dispose();
+      stage.replaceChildren();
+      const canvas = el("canvas");
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", ARIA[p.scene]);
+      stage.append(canvas);
+      engine = mounts[p.scene](canvas, (() => p.scene === "alley" ? p.alley : p.ember));
+      if (!engine) {
+        stage.append(el("p", { className: "nogl", textContent: "This browser has no WebGL, so the scene cannot be drawn here." }));
+        return;
+      }
+      engine.setPaused(paused);
+      document.title = `Pointcloud walk: ${SCENE_LABELS[p.scene].toLowerCase()}`;
+    };
+    const controls = [];
+    const sync = () => controls.forEach((f) => f());
     const change = () => {
       save();
       sync();
     };
+    const knobs = el("div", { className: "knobs" });
     const slider = (key, r, get2, set) => {
       const id = `k-${key}`;
       const out = el("output");
+      out.setAttribute("for", id);
       const input = el("input", { id, type: "range", min: String(r.min), max: String(r.max), step: String(r.step) });
+      const paint = () => input.style.setProperty("--fill", `${(Number(input.value) - r.min) / (r.max - r.min) * 100}%`);
       input.addEventListener("input", () => {
         set(Number(input.value));
+        paint();
         change();
       });
       controls.push(() => {
         input.value = String(get2());
         out.textContent = String(get2());
+        paint();
       });
-      panel.append(el("div", { className: "knob" }, el("label", { htmlFor: id, textContent: LABELS[key] }), out, input));
+      knobs.append(el("div", { className: "knob" }, el("label", { htmlFor: id, textContent: LABELS[key] }), out, input));
     };
-    if (scene === "alley") {
-      for (const k of Object.keys(ALLEY_RANGES)) slider(k, ALLEY_RANGES[k], () => p.alley[k], (v) => p = { ...p, alley: { ...p.alley, [k]: v } });
-    } else {
-      for (const k of Object.keys(EMBER_RANGES)) slider(k, EMBER_RANGES[k], () => p.ember[k], (v) => p = { ...p, ember: { ...p.ember, [k]: v } });
-      const sel = el("select", { id: "k-state" });
-      for (const s of EMBER_STATES) sel.append(el("option", { value: s, textContent: STATE_LABELS[s] }));
-      sel.addEventListener("change", () => {
-        p = { ...p, ember: { ...p.ember, state: sel.value } };
-        change();
-      });
-      controls.push(() => sel.value = p.ember.state);
-      panel.append(el("div", { className: "knob" }, el("label", { htmlFor: "k-state", textContent: LABELS.state }), sel));
-      const sw = el("div", { className: "swatches", role: "radiogroup" });
-      sw.setAttribute("aria-label", LABELS.ember);
-      for (const c of EMBER_COLORS) {
-        const r = el("input", { type: "radio", name: "color", value: c });
-        r.setAttribute("aria-label", c);
-        r.addEventListener("change", () => {
-          p = { ...p, ember: { ...p.ember, ember: c } };
+    const buildKnobs = () => {
+      controls.length = 0;
+      knobs.replaceChildren();
+      if (p.scene === "alley") {
+        for (const k of Object.keys(ALLEY_RANGES)) slider(k, ALLEY_RANGES[k], () => p.alley[k], (v) => p = { ...p, alley: { ...p.alley, [k]: v } });
+      } else {
+        for (const k of Object.keys(EMBER_RANGES)) slider(k, EMBER_RANGES[k], () => p.ember[k], (v) => p = { ...p, ember: { ...p.ember, [k]: v } });
+        const sel = el("select", { id: "k-state" });
+        for (const s of EMBER_STATES) sel.append(el("option", { value: s, textContent: STATE_LABELS[s] }));
+        sel.addEventListener("change", () => {
+          p = { ...p, ember: { ...p.ember, state: sel.value } };
           change();
         });
-        controls.push(() => r.checked = p.ember.ember === c);
-        const l = el("label", { className: "swatch" }, r);
-        l.style.background = c;
-        sw.append(l);
+        controls.push(() => sel.value = p.ember.state);
+        knobs.append(el("div", { className: "knob" }, el("label", { htmlFor: "k-state", textContent: LABELS.state }), sel));
+        const sw = el("div", { className: "swatches", role: "radiogroup" });
+        sw.setAttribute("aria-label", LABELS.ember);
+        for (const c of EMBER_COLORS) {
+          const r = el("input", { type: "radio", name: "color", value: c });
+          r.setAttribute("aria-label", c);
+          r.addEventListener("change", () => {
+            p = { ...p, ember: { ...p.ember, ember: c } };
+            change();
+          });
+          controls.push(() => r.checked = p.ember.ember === c);
+          const l = el("label", { className: "swatch" }, r);
+          l.style.background = c;
+          sw.append(l);
+        }
+        knobs.append(el("div", { className: "knob" }, el("span", { className: "lbl", textContent: LABELS.ember }), sw));
       }
-      panel.append(sw);
+      sync();
+    };
+    if (available.length > 1) {
+      const group = el("div", { className: "scenes", role: "radiogroup" });
+      group.setAttribute("aria-label", "Scene");
+      for (const s of available) {
+        const r = el("input", { type: "radio", name: "scene", value: s, checked: s === p.scene });
+        r.addEventListener("change", () => {
+          if (!r.checked || p.scene === s) return;
+          p = { ...p, scene: s };
+          mountScene();
+          buildKnobs();
+          save();
+        });
+        group.append(el("label", { className: "pill" }, r, el("span", { textContent: SCENE_LABELS[s] })));
+      }
+      panel.append(el("section", {}, el("h2", { textContent: "Scene" }), group));
     }
+    panel.append(el("section", {}, el("h2", { textContent: "Settings" }), knobs));
     const pause = el("button", { type: "button" });
     const paintPause = () => {
       pause.textContent = paused ? "Play" : "Pause";
@@ -249,7 +364,7 @@ a{color:inherit}
     };
     pause.addEventListener("click", () => {
       paused = !paused;
-      engine.setPaused(paused);
+      engine?.setPaused(paused);
       paintPause();
     });
     const random = el("button", { type: "button", textContent: "Randomise" });
@@ -259,12 +374,28 @@ a{color:inherit}
     });
     const reset = el("button", { type: "button", textContent: "Defaults" });
     reset.addEventListener("click", () => {
-      p = scene === "alley" ? { ...p, alley: DEFAULTS.alley } : { ...p, ember: DEFAULTS.ember };
+      p = p.scene === "alley" ? { ...p, alley: DEFAULTS.alley } : { ...p, ember: DEFAULTS.ember };
       change();
     });
-    panel.append(el("div", { className: "actions" }, pause, random, reset));
+    const copy = el("button", { type: "button", textContent: "Copy link" });
+    copy.addEventListener("click", async () => {
+      const q = new URLSearchParams(location.search);
+      q.delete("tune");
+      const url = location.origin + location.pathname + (q.toString() ? `?${q}` : "");
+      try {
+        await navigator.clipboard.writeText(url);
+        copy.textContent = "Copied";
+      } catch {
+        copy.textContent = "Copy failed";
+      }
+      setTimeout(() => copy.textContent = "Copy link", 1400);
+    });
+    panel.append(el("div", { className: "actions" }, pause, random, reset, copy));
+    mountScene();
+    buildKnobs();
     paintPause();
-    sync();
+    save();
+    if (query.get("tune") === "1") setOpen(true, false);
   }
 
   // webgl/ember.ts
@@ -608,7 +739,7 @@ a{color:inherit}
   }
 
   // entry.ts
-  start("ember", mountEmber);
+  start("ember", { ember: mountEmber });
 })();
 
 </script>

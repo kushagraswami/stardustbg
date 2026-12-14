@@ -17,33 +17,74 @@ const SCENES = {
 }
 
 const CSS = `
-:root{color-scheme:dark;--ink:#f2f2f2;--bg:#0b0b0c;--line:#8a8a90}
+:root{color-scheme:dark;--ink:#f2f2f2;--dim:#a9a9b0;--bg:#000;--accent:#a9bcff;--glass:rgba(10,10,12,.62);--edge:rgba(255,255,255,.09);--track:rgba(255,255,255,.16)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-main{max-width:64rem;margin:0 auto;padding:24px 16px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
-h1{flex:1 0 100%;margin:0;font-size:1.5rem;line-height:1.2}
-.lead{flex:1 0 100%;margin:0;max-width:42rem}
-#stage{position:relative;flex:1 1 320px;max-width:min(100%,calc(80vh * 9 / 16));aspect-ratio:9/16;background:#000;border-radius:4px;overflow:hidden}
-canvas{display:block;width:100%;height:100%}
-.nogl{position:absolute;inset:auto 16px 16px;margin:0}
-#panel{flex:999 1 280px;min-width:0;display:grid;gap:18px}
-.knob{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+/* the scene: the whole window, so its centre is the centre of any screen */
+#stage{position:fixed;inset:0;background:#000}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.nogl{position:absolute;inset:50% 24px auto;transform:translateY(-50%);margin:0;text-align:center;color:var(--dim)}
+/* a quiet wordmark, the only text left on screen */
+.mark{position:fixed;z-index:2;top:calc(20px + env(safe-area-inset-top));left:calc(22px + env(safe-area-inset-left));margin:0;font:500 .72rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:rgba(242,242,242,.55);pointer-events:none}
+/* the Tune toggle */
+#tuneToggle{position:fixed;z-index:4;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 14px;font:500 .8rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:999px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);cursor:pointer;transition:background .2s,border-color .2s}
+#tuneToggle:hover{border-color:rgba(255,255,255,.28)}
+#tuneToggle svg{width:16px;height:16px;flex:none}
+#tuneToggle .x{display:none}
+body.tuning #tuneToggle .x{display:block}
+body.tuning #tuneToggle .sl{display:none}
+/* the sheet: hidden + inert when closed; a right-hand panel on wide screens */
+#tune{position:fixed;z-index:3;top:calc(68px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));width:min(360px,calc(100vw - 24px));display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--edge);border-radius:18px;-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 20px 60px rgba(0,0,0,.5);opacity:0;transform:translateX(16px);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1)}
+#tune.open{opacity:1;transform:none}
+#tune[hidden]{display:none}
+#tune .scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:22px 22px 18px;display:grid;gap:22px;align-content:start;scrollbar-width:thin}
+#tune h1{margin:0;font:600 1.15rem/1.25 system-ui,sans-serif;letter-spacing:-.01em}
+.lead{margin:6px 0 0;color:var(--dim);font-size:.88rem}
+#panel{display:grid;gap:22px}
+#panel section{display:grid;gap:12px}
+h2{margin:0;font:500 .68rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.scenes{display:flex;gap:6px;padding:4px;background:rgba(255,255,255,.05);border-radius:999px}
+.pill{flex:1;position:relative}
+.pill input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.pill span{display:flex;align-items:center;justify-content:center;min-height:38px;border-radius:999px;font-size:.88rem;color:var(--dim);transition:background .2s,color .2s}
+.pill input:checked+span{background:var(--ink);color:#000}
+.pill input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.knobs{display:grid;gap:14px}
+.knob{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.knob label,.knob .lbl{font-size:.9rem}
 .knob input[type=range],.knob select,.swatches{grid-column:1 / -1}
-.knob input[type=range]{width:100%;min-height:44px}
-select{min-height:44px;font:inherit;color:#000}
-output{font:500 .875rem/1 ui-monospace,monospace}
-.check{display:flex;align-items:center;gap:10px;min-height:44px}
-.check input{width:20px;height:20px}
-.swatches{display:flex;gap:10px}
-.swatch{display:inline-block;width:44px;height:44px;border-radius:50%;position:relative;cursor:pointer}
-.swatch input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+output{font:500 .78rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;margin:0;background:transparent;cursor:pointer;--fill:0%}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--fill),var(--track) var(--fill))}
+input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:3px;border-radius:3px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 0 0 4px rgba(169,188,255,.18)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:0;box-shadow:0 0 0 4px rgba(169,188,255,.18)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--accent)}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px var(--accent)}
+select{min-height:40px;padding:0 10px;font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px}
+select option{color:#000}
+.swatches{display:flex;gap:10px;margin-top:4px}
+.swatch{display:inline-block;width:32px;height:32px;border-radius:50%;position:relative;cursor:pointer}
+.swatch input{position:absolute;inset:-6px;margin:0;opacity:0;cursor:pointer}
 .swatch:has(input:checked){outline:2px solid var(--ink);outline-offset:3px}
-.swatch:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px}
-.actions{display:flex;flex-wrap:wrap;gap:8px}
-button{min-height:44px;padding:0 16px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:4px;cursor:pointer}
+.swatch:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{min-height:42px;padding:0 14px;font:inherit;font-size:.88rem;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:10px;cursor:pointer;transition:background .2s,border-color .2s}
+.actions button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22)}
 button[aria-pressed=true]{background:var(--ink);color:#000}
-footer{flex:1 0 100%;font:.875rem/1.5 ui-monospace,monospace;color:#c8c8cc;max-width:42rem}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+footer{font:.72rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8d8d94;border-top:1px solid var(--edge);padding-top:14px}
+footer kbd{font:inherit;padding:1px 5px;border:1px solid var(--edge);border-radius:4px}
 a{color:inherit}
+/* phones: a bottom sheet that leaves the top half of the scene in view */
+@media (max-width:640px){
+#tune{top:auto;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:58vh;border-radius:20px;transform:translateY(24px)}
+#tune .scroll{padding:18px 18px 16px}
+.lead{display:none}
+}
+@media (prefers-reduced-motion:reduce){#tune,#tuneToggle,.pill span{transition:none}}
 `
 
 export const VARIANTS = {
@@ -51,9 +92,12 @@ export const VARIANTS = {
   three: { dir: 'threejs', out: 'threejs', label: ' (three.js)', tech: 'Built on three.js r160 (bundled; three.js is MIT, Copyright 2010-2023 three.js authors)' },
 }
 
-function bundle(scene, variant) {
+/** `scenes`: the engines this file carries; the first is the one it opens with */
+function bundle(scenes, variant) {
+  const d = VARIANTS[variant].dir
+  const imports = scenes.map((s) => `import { ${s === 'alley' ? 'mountAlley' : 'mountEmber'} as ${s} } from './${d}/${s}'`).join('\n')
   const out = buildSync({
-    stdin: { contents: `import { start } from './${VARIANTS[variant].dir}/standalone'\nimport { ${scene === 'alley' ? 'mountAlley' : 'mountEmber'} as mount } from './${VARIANTS[variant].dir}/${scene}'\nstart(${JSON.stringify(scene)}, mount)`, resolveDir: root, loader: 'ts', sourcefile: 'entry.ts' },
+    stdin: { contents: `import { start } from './${d}/standalone'\n${imports}\nstart(${JSON.stringify(scenes[0])}, { ${scenes.join(', ')} })`, resolveDir: root, loader: 'ts', sourcefile: 'entry.ts' },
     bundle: true,
     write: false,
     format: 'iife',
@@ -65,9 +109,13 @@ function bundle(scene, variant) {
   return out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
 }
 
+const ICONS = `<svg class="sl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4h7M13 4h1M2 12h2M8 12h6"/><circle cx="11" cy="4" r="1.8"/><circle cx="6" cy="12" r="1.8"/></svg><svg class="x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>`
+
+/** `scene`: 'alley', 'ember', or 'both' for index.html with the scene switch */
 export function render(scene, variant = 'webgl') {
-  const { blurb } = SCENES[scene]
-  const title = SCENES[scene].title + VARIANTS[variant].label
+  const scenes = scene === 'both' ? ['alley', 'ember'] : [scene]
+  const title = (scene === 'both' ? 'Pointcloud walk' : SCENES[scene].title) + VARIANTS[variant].label
+  const blurb = scene === 'both' ? 'Two scenes drawn live from points in your browser: a night walk through a park that looks scanned, and a sphere of ash lit from inside.' : SCENES[scene].blurb
   return `<!doctype html>
 <!--
   ${title}
@@ -82,20 +130,24 @@ export function render(scene, variant = 'webgl') {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>${title}</title>
 <style>${CSS}</style>
 </head>
 <body>
-<main>
-<h1>${title}</h1>
-<p class="lead">${blurb} Every setting is in the address, so a copied link opens your version.</p>
 <div id="stage"></div>
+<p class="mark" aria-hidden="true">Pointcloud walk</p>
+<button id="tuneToggle" type="button" aria-expanded="false" aria-controls="tune">${ICONS}<span class="label">Tune</span></button>
+<aside id="tune" aria-label="Tune the scene" hidden inert>
+<div class="scroll">
+<header><h1>${title}</h1><p class="lead">${blurb} Every setting is in the address, so a copied link opens your version.</p></header>
 <div id="panel"></div>
-<footer>After reels by @adrianaonen and @incrprl.dsgn, made in TouchDesigner; this is a procedural WebGL take, no scan and no footage. MIT, by Eryk Orłowski. <a href="https://hretheum.com/play/pointcloud?scene=${scene}">Live version on hretheum.com</a></footer>
-</main>
+<footer>After reels by @adrianaonen and @incrprl.dsgn, made in TouchDesigner; a procedural WebGL take, no scan and no footage. MIT, by Eryk Orłowski. <a href="https://hretheum.com/play/pointcloud">Live version</a>.<br><kbd>T</kbd> tune · <kbd>Esc</kbd> close</footer>
+</div>
+</aside>
 <script>
-${bundle(scene, variant)}
+${bundle(scenes, variant)}
 </script>
 </body>
 </html>
@@ -104,11 +156,11 @@ ${bundle(scene, variant)}
 
 for (const variant of Object.keys(VARIANTS)) {
   mkdirSync(join(outDir, VARIANTS[variant].out), { recursive: true })
-  for (const scene of Object.keys(SCENES)) {
-    const file = join(outDir, VARIANTS[variant].out, `${scene}.html`)
+  for (const scene of [...Object.keys(SCENES), 'both']) {
+    const file = join(outDir, VARIANTS[variant].out, `${scene === 'both' ? 'index' : scene}.html`)
     const html = render(scene, variant)
     writeFileSync(file, html)
-    console.log(`dist/${VARIANTS[variant].out}/${scene}.html  ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`)
+    console.log(`dist/${VARIANTS[variant].out}/${scene === 'both' ? 'index' : scene}.html  ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB`)
   }
 }
 
