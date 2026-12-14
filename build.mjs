@@ -238,6 +238,7 @@ function renderDust() {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#141414">
 <title>stardust: dust</title>
+<meta name="claude:search" content="A dark scrolling test page where a field of grey and green dust drifts in depth behind large statements. Scrolling flies the camera forward through the dots with short light trails; when scrolling stops the field creeps slowly on. A Tune panel adjusts amount, size, brightness, green share, depth, quiet centre, travel and drift. A starfield or warp background for a portfolio.">
 <style>${CSS}${DUST_CSS}</style>
 </head>
 <body>
