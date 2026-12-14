@@ -49,7 +49,7 @@ export interface LabParams {
 }
 
 /** the values Eryk set on the Claude Design canvas (8 Dec 2026) */
-export const ALLEY_DEFAULTS: AlleyParams = { twist: 0.15, streak: 1.9, speed: 1.7, glow: 1.15, spiral: 0, drift: 0 }
+export const ALLEY_DEFAULTS: AlleyParams = { twist: 0.15, streak: 1.9, speed: 1.2, glow: 1.15, spiral: 0, drift: 0 }
 export const EMBER_DEFAULTS: EmberParams = { glow: 1.7, ember: '#cc1723', turbulence: 2.5, bpm: 150, state: 'twin', morph: 3 }
 
 export interface Range {
