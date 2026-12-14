@@ -31,6 +31,34 @@ Never use em-dashes in anything you write for him.
 8. **Keep the MIT notice**: the `LICENSE` file and the comment block at the top of
    each built HTML. That is the only attribution required.
 
+## Portfolio background (started 14 Dec 2026)
+
+The stardust becomes the background behind ASCII World's Sections 2 to 4 on Kushagra's portfolio
+(repo `kushagraswami/portfolio`). Work happens on a branch; never merged to `main` without his OK.
+Each step ends with screenshots, desktop 1440x900 and phone 390x844.
+
+Locked decisions (Kushagra, 14 Dec 2026):
+
+1. **Abstract dot field.** Depth and dust only: no trees, no path, no lamp. Recoloured to the
+   portfolio: dark `#141414` base and its green accent. Dead centre, no drift, no spiral
+   (decisions 1 to 3 above still apply).
+2. **Where.** From right after the hero (name and torii) through Sections 2, 3 and 4, until the
+   console. Always visible while scrolling.
+3. **Replaces the side log.** The faint career-log text at the sides goes; stardust takes its place.
+4. **Scroll drives the camera forward.** When scrolling stops, the field drifts forward very
+   slowly. Story words never move once scrolling stops. This is the one exception to decision 6:
+   scroll-driven movement is now asked for, for this layer.
+5. **No dimming.** Same strength throughout.
+6. **Section 3.** Each of the 18 words rides in on a single dot that flies out of the cloud toward
+   the viewer and lands at the word's spot. All 18 keep a small dot. Then the 3 key words grow big
+   and green and connect into the line, the statement appears. Everything plays backward exactly
+   on scroll up.
+7. **Phones.** Smooth on a mid-range phone: a phone point budget, and quality lowers itself when
+   the frame rate drops. Reduced motion kept.
+
+Order: Step 1 the dot field as a reusable layer (here), Step 2 fly one dot from the cloud to a
+screen spot (here), Step 3 the layer behind Sections 2 to 4 (portfolio), Step 4 Section 3 (portfolio).
+
 ## Files that matter
 
 | File | What it does |
