@@ -1,6 +1,6 @@
 // The alley scene of /play/pointcloud: a procedural night alley of wild growth as a walking laser scan
 // records it (rings around each scan position, shadows behind trunks and bushes, denser near the path), points drawn
-// as streaks along the walk, a walker's gait, a flickering retro lamp, and a twist that coils the far part of the alley
+// as streaks along the walk, a walker's gait, a (removed) retro lamp, and a twist that coils the far part of the alley
 // into a vortex. Plain WebGL1, everything generated (no assets, no network). Ported from the Claude Design canvas prototype.
 import type { AlleyParams } from './params'
 
@@ -223,11 +223,14 @@ function buildCloud(density = 1) {
       push((rand() - 0.5) * 12, rand() * 6, rand() * L, k, k, k, 0.6, 0.12);
     }
 
-    // one retro park lamp by the path: cast-iron base, fluted pole, a ring, a curled bracket, a six-sided lantern
+    // one retro park lamp by the path: cast-iron base, fluted pole, a ring, a curled bracket, a six-sided lantern.
+    // Off (SHOW_LAMP false): the block still runs so the random sequence, and so every tree and patch of ground, stays
+    // exactly where it was; only its points and its scan shadow are left out.
     {
+      const SHOW_LAMP = false
       const iron = (x: number, y: number, z: number) => {
         const k = (0.18 + 0.9 * lampAt(x, y, z)) * 0.55 + 0.12;
-        push(x, y, wrapZ(z), 0.5 * k, 0.48 * k, 0.45 * k, 0.12, 1.0);
+        if (SHOW_LAMP) push(x, y, wrapZ(z), 0.5 * k, 0.48 * k, 0.45 * k, 0.12, 1.0);
       };
       const ring = (y: number, r: number, n: number) => { for (let i = 0; i < n; i++) { const a = rand() * TAU; iron(LAMP.x + Math.cos(a) * r, y + gauss() * 0.01, LAMP.z + Math.sin(a) * r); } };
       for (let i = 0; i < 900; i++) { const t = rand(); ring(t * 0.55, 0.17 - 0.1 * t, 1); }
@@ -244,9 +247,9 @@ function buildCloud(density = 1) {
       for (let i = 0; i < 60; i++) iron(LAMP.x + gauss() * 0.015, LAMP.y + 0.42 + rand() * 0.12, LAMP.z + gauss() * 0.015);
       for (let i = 0; i < 700; i++) {
         const t = rand(); const a = rand() * TAU; const r = (0.1 + 0.1 * t) * Math.sqrt(rand());
-        push(LAMP.x + Math.cos(a) * r, LAMP.y - 0.26 + t * 0.46, wrapZ(LAMP.z + Math.sin(a) * r), 0.9, 0.72, 0.45, 0.05, 1.0);
+        if (SHOW_LAMP) push(LAMP.x + Math.cos(a) * r, LAMP.y - 0.26 + t * 0.46, wrapZ(LAMP.z + Math.sin(a) * r), 0.9, 0.72, 0.45, 0.05, 1.0);
       }
-      occ.push({ x: LAMP.x, z: LAMP.z, r: 0.12, top: 3.6 });
+      if (SHOW_LAMP) occ.push({ x: LAMP.x, z: LAMP.z, r: 0.12, top: 3.6 });
     }
 
     // scan shadows: drop most points hidden from the nearest scan position by a trunk or a bush,
@@ -302,7 +305,7 @@ function buildCloud(density = 1) {
         data[o + 8] = e;
       }
     }
-    return { data, count: n, L, PX, PY, lamp: { x: LAMP.x + PX(LAMP.z), y: LAMP.y + PY(LAMP.z), z: LAMP.z } };
+    return { data, count: n, L, PX, PY, lamp: { x: 0, y: -1000, z: 0 } /* lamp removed: its live light sits far out of reach */ };
   }
 
 export function mountAlley(canvas: HTMLCanvasElement, getProps: () => AlleyParams): Engine | null {
