@@ -27,7 +27,8 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir -p site
-          cp dist/webgl/index.html dist/webgl/alley.html dist/webgl/ember.html site/
+          cp dist/webgl/index.html dist/webgl/alley.html dist/webgl/ember.html dist/webgl/dust.html site/
+          mkdir -p site/layer && cp dist/layer/stardust-layer.js site/layer/
           cp CNAME site/
           touch site/.nojekyll
       - uses: actions/configure-pages@v5

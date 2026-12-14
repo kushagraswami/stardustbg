@@ -56,6 +56,13 @@ Locked decisions (Kushagra, 14 Dec 2026):
 7. **Phones.** Smooth on a mid-range phone: a phone point budget, and quality lowers itself when
    the frame rate drops. Reduced motion kept.
 
+Step 1 status (14 Dec 2026): built on the branch. Plain WebGL only, no three.js twin (the portfolio needs
+nothing else to run it). Quality levels: High 120k dots, Medium 60k, Phone 30k, Low 15k (no trails); automatic
+mode starts by device, drops a level after 2 s under about 45 fps, steps back up at most once. Defaults chosen
+while building (all OPEN, in Tune): green 1 in 20, depth 26 m, quiet centre 1.4 m, travel 4 m per screen,
+idle drift 0.12 m/s, trails 1. Colours are read live from the page (`--c-bg`/`--bg`, `--ui`/`--c-text`,
+`--accent`/`--c-primary`).
+
 Order: Step 1 the dot field as a reusable layer (here), Step 2 fly one dot from the cloud to a
 screen spot (here), Step 3 the layer behind Sections 2 to 4 (portfolio), Step 4 Section 3 (portfolio).
 
@@ -66,6 +73,11 @@ screen spot (here), Step 3 the layer behind Sections 2 to 4 (portfolio), Step 4 
 | `webgl/alley.ts` | The alley scene: builds ~350k points, camera, shaders |
 | `webgl/ember.ts` | The ash sphere scene |
 | `webgl/params.ts` | Every knob: defaults, ranges, address keys, switches |
+| `webgl/dust.ts` | The Dust layer (portfolio background): dot field, scroll camera, idle drift, quality levels |
+| `webgl/dust-params.ts` | The Dust knobs, the four quality levels (TIERS). Apart from `params.ts` on purpose (the twin rule) |
+| `webgl/dust-page.ts` | The Dust test page `dust.html`: real portfolio words over the field, Tune panel |
+| `webgl/dust-layer.ts` | The drop-in file `dist/layer/stardust-layer.js` (`StardustLayer.mount`) the portfolio copies |
+| `tests/dust/` | Dust tests and screenshots (see its README) |
 | `webgl/standalone.ts` | The page: Tune panel, scene switch, address saving |
 | `build.mjs` | Page template, all CSS, writes `dist/` |
 | `threejs/*` | three.js twins of the above. `params.ts` and `standalone.ts` must stay identical copies of the webgl ones; mirror any `alley.ts` change too |
