@@ -12,8 +12,8 @@ const root = dirname(fileURLToPath(import.meta.url))
 const outDir = join(root, 'dist')
 
 const SCENES = {
-  alley: { title: 'Pointcloud walk: alley', blurb: 'A night walk through a park that looks scanned, drawn live from points.' },
-  ember: { title: 'Pointcloud walk: ash sphere', blurb: 'A sphere of ash lit from inside, drawn live from points; its shape keeps changing.' },
+  alley: { title: 'stardust: alley', blurb: 'A night walk through a park that looks scanned, drawn live from points.' },
+  ember: { title: 'stardust: ash sphere', blurb: 'A sphere of ash lit from inside, drawn live from points; its shape keeps changing.' },
 }
 
 const CSS = `
@@ -122,7 +122,7 @@ const ICONS = `<svg class="sl" viewBox="0 0 16 16" fill="none" stroke="currentCo
 /** `scene`: 'alley', 'ember', or 'both' for index.html with the scene switch */
 export function render(scene, variant = 'webgl') {
   const scenes = scene === 'both' ? ['alley', 'ember'] : [scene]
-  const title = (scene === 'both' ? 'Pointcloud walk' : SCENES[scene].title) + VARIANTS[variant].label
+  const title = (scene === 'both' ? 'stardust' : SCENES[scene].title) + VARIANTS[variant].label
   const blurb = scene === 'both' ? 'Two scenes drawn live from points in your browser: a night walk through a park that looks scanned, and a sphere of ash lit from inside.' : SCENES[scene].blurb
   return `<!doctype html>
 <!--
@@ -145,7 +145,7 @@ export function render(scene, variant = 'webgl') {
 </head>
 <body>
 <div id="stage"></div>
-<p class="mark" aria-hidden="true">Pointcloud walk</p>
+<p class="mark" aria-hidden="true">stardust</p>
 <button id="tuneToggle" type="button" aria-expanded="false" aria-controls="tune">${ICONS}<span class="label">Tune</span></button>
 <aside id="tune" aria-label="Tune the scene" hidden inert>
 <div class="scroll">

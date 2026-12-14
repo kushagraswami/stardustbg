@@ -135,7 +135,7 @@ export function start(initial: Scene, mounts: Partial<Record<Scene, MountFn>>): 
       return
     }
     engine.setPaused(paused)
-    document.title = `Pointcloud walk: ${SCENE_LABELS[p.scene].toLowerCase()}`
+    document.title = `stardust: ${SCENE_LABELS[p.scene].toLowerCase()}`
   }
 
   // ---- the knobs: rebuilt when the scene changes ----
