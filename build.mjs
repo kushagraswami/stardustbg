@@ -145,7 +145,6 @@ export function render(scene, variant = 'webgl') {
 </head>
 <body>
 <div id="stage"></div>
-<p class="mark" aria-hidden="true">stardust</p>
 <button id="tuneToggle" type="button" aria-expanded="false" aria-controls="tune">${ICONS}<span class="label">Tune</span></button>
 <aside id="tune" aria-label="Tune the scene" hidden inert>
 <div class="scroll">
