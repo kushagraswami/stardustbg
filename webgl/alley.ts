@@ -27,7 +27,8 @@ export function pickDensity(): number {
   return d
 }
 
-function buildCloud(density = 1) {
+/** bend 1: the path meanders as designed; bend 0: a straight path, so the vanishing point stays dead centre */
+function buildCloud(density = 1, bend = 1) {
     let seed = 7;
     const rand = () => {
       seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -57,8 +58,8 @@ function buildCloud(density = 1) {
 
     // the path meanders and rises and falls; periodic in z so the loop has no seam
     const TAU = 6.2831853;
-    const PX = (z: number) => 0.45 * Math.sin(z / L * TAU * 2) + 0.2 * Math.sin(z / L * TAU * 3 + 1.3);
-    const PY = (z: number) => 0.22 * Math.sin(z / L * TAU * 2 + 0.6) + 0.08 * Math.sin(z / L * TAU * 5);
+    const PX = (z: number) => bend * (0.45 * Math.sin(z / L * TAU * 2) + 0.2 * Math.sin(z / L * TAU * 3 + 1.3));
+    const PY = (z: number) => bend * (0.22 * Math.sin(z / L * TAU * 2 + 0.6) + 0.08 * Math.sin(z / L * TAU * 5));
     // whatever a scanner on the path cannot see past: trunks and low bushes {x, z, r, top}
     const occ: { x: number; z: number; r: number; top: number }[] = [];
     const STATION = 3; // the walk is scanned from a position every few metres
@@ -373,7 +374,8 @@ export function mountAlley(canvas: HTMLCanvasElement, getProps: () => AlleyParam
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(prog));
     gl.useProgram(prog);
 
-    const cloud = buildCloud(pickDensity());
+    const drift = getProps().drift > 0.5 ? 1 : 0;
+    const cloud = buildCloud(pickDensity(), drift);
     const buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, cloud.data, gl.STATIC_DRAW);
@@ -426,11 +428,11 @@ export function mountAlley(canvas: HTMLCanvasElement, getProps: () => AlleyParam
       const gait = Math.min(1, pace * 1.4);
       // one 16 s loop: walk, then the far end coils into the vortex and uncoils again (twist is 0 at both ends, so no cut)
       const tl = t % 16;
-      const tw = smooth(5, 10, tl) * (1 - smooth(13, 15.8, tl)) * p.twist;
-      const camX = cloud.PX(zc) + Math.sin(stepPhase) * 0.012 * gait;
-      const camY = 1.55 + cloud.PY(zc) + Math.cos(2 * stepPhase) * 0.008 * gait;
-      const yaw = Math.atan(slope) * 0.85 + glance;
-      const roll = Math.sin(stepPhase) * 0.0025 * gait;
+      const tw = smooth(5, 10, tl) * (1 - smooth(13, 15.8, tl)) * p.twist * (p.spiral > 0.5 ? 1 : 0);
+      const camX = cloud.PX(zc) + Math.sin(stepPhase) * 0.012 * gait * drift;
+      const camY = 1.55 + cloud.PY(zc) + Math.cos(2 * stepPhase) * 0.008 * gait * drift;
+      const yaw = (Math.atan(slope) * 0.85 + glance) * drift;
+      const roll = Math.sin(stepPhase) * 0.0025 * gait * drift;
 
       gl.uniform1f(uni.uCamZ, camZ);
       gl.uniform1f(uni.uTwist, tw);

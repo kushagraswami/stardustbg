@@ -21,6 +21,10 @@ export interface AlleyParams {
   speed: number
   /** brightness of the points */
   glow: number
+  /** 1 = the far end coils into a spiral every 16 s (strength from twist); 0 = off, the default */
+  spiral: number
+  /** 1 = the path meanders and the walker bobs and glances aside; 0 = straight path, view locked dead centre (default) */
+  drift: number
 }
 
 export interface EmberParams {
@@ -45,7 +49,7 @@ export interface LabParams {
 }
 
 /** the values Eryk set on the Claude Design canvas (8 Dec 2026) */
-export const ALLEY_DEFAULTS: AlleyParams = { twist: 0.15, streak: 1.9, speed: 1.7, glow: 1.15 }
+export const ALLEY_DEFAULTS: AlleyParams = { twist: 0.15, streak: 1.9, speed: 1.7, glow: 1.15, spiral: 0, drift: 0 }
 export const EMBER_DEFAULTS: EmberParams = { glow: 1.7, ember: '#cc1723', turbulence: 2.5, bpm: 150, state: 'twin', morph: 3 }
 
 export interface Range {
@@ -59,7 +63,13 @@ export const ALLEY_RANGES: Record<keyof AlleyParams, Range> = {
   streak: { min: 0, max: 3, step: 0.05 },
   speed: { min: 0, max: 6, step: 0.1 },
   glow: { min: 0.3, max: 2.5, step: 0.05 },
+  // on/off switches, kept as 0/1 numbers so they share the address code with the sliders
+  spiral: { min: 0, max: 1, step: 1 },
+  drift: { min: 0, max: 1, step: 1 },
 }
+
+/** the alley knobs that are switches, not sliders */
+export const ALLEY_SWITCHES = ['spiral', 'drift'] as const
 
 export const EMBER_RANGES: Record<'glow' | 'turbulence' | 'bpm' | 'morph', Range> = {
   glow: { min: 0.2, max: 2.5, step: 0.05 },
@@ -72,7 +82,7 @@ export const EMBER_RANGES: Record<'glow' | 'turbulence' | 'bpm' | 'morph', Range
 /** query keys: short, readable, unique across both scenes */
 export const KEYS = {
   scene: 'scene',
-  alley: { twist: 'twist', streak: 'streak', speed: 'speed', glow: 'light' },
+  alley: { twist: 'twist', streak: 'streak', speed: 'speed', glow: 'light', spiral: 'spiral', drift: 'drift' },
   ember: { glow: 'heat', ember: 'color', turbulence: 'turb', bpm: 'bpm', state: 'shape', morph: 'morph' },
 } as const
 
@@ -153,6 +163,9 @@ export function randomize(p: LabParams, rand: () => number = Math.random): LabPa
     // a walk that stands still is not much of a walk
     alley.speed = Math.max(alley.speed, 0.8)
     alley.glow = Math.max(alley.glow, 0.8)
+    // switches are a choice, not a dice roll
+    alley.spiral = p.alley.spiral
+    alley.drift = p.alley.drift
     return { ...p, alley }
   }
   return {

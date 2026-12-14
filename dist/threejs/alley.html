@@ -65,6 +65,14 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px var(--acc
 select{min-height:40px;padding:0 10px;font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px}
 select option{color:#000}
 .swatches{display:flex;gap:10px;margin-top:4px}
+.knob.toggle{min-height:36px}
+.knob.sub{padding-left:14px;border-left:1px solid var(--edge)}
+.knob[hidden]{display:none}
+input.switch{-webkit-appearance:none;appearance:none;position:relative;width:40px;height:24px;margin:0;border-radius:999px;background:var(--track);cursor:pointer;transition:background .2s}
+input.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+input.switch:checked{background:var(--accent)}
+input.switch:checked::after{transform:translateX(16px);background:#0b0b0c}
+input.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .swatch{display:inline-block;width:32px;height:32px;border-radius:50%;position:relative;cursor:pointer}
 .swatch input{position:absolute;inset:-6px;margin:0;opacity:0;cursor:pointer}
 .swatch:has(input:checked){outline:2px solid var(--ink);outline-offset:3px}
@@ -94,7 +102,7 @@ a{color:inherit}
 <div class="scroll">
 <header><h1>Pointcloud walk: alley (three.js)</h1><p class="lead">A night walk through a park that looks scanned, drawn live from points. Every setting is in the address, so a copied link opens your version.</p></header>
 <div id="panel"></div>
-<footer>After reels by @adrianaonen and @incrprl.dsgn, made in TouchDesigner; a procedural WebGL take, no scan and no footage. MIT, by Eryk Orłowski. <a href="https://hretheum.com/play/pointcloud">Live version</a>.<br><kbd>T</kbd> tune · <kbd>Esc</kbd> close</footer>
+<footer><kbd>T</kbd> tune · <kbd>Esc</kbd> close</footer>
 </div>
 </aside>
 <script>
@@ -103,14 +111,18 @@ a{color:inherit}
   var SCENES = ["alley", "ember"];
   var EMBER_STATES = ["cycle", "sphere", "twin", "plume", "torn", "burst"];
   var EMBER_COLORS = ["#cc1723", "#ff4a12", "#ff8a1f", "#3d7bff", "#b84dff"];
-  var ALLEY_DEFAULTS = { twist: 0.15, streak: 1.9, speed: 1.7, glow: 1.15 };
+  var ALLEY_DEFAULTS = { twist: 0.15, streak: 1.9, speed: 1.7, glow: 1.15, spiral: 0, drift: 0 };
   var EMBER_DEFAULTS = { glow: 1.7, ember: "#cc1723", turbulence: 2.5, bpm: 150, state: "twin", morph: 3 };
   var ALLEY_RANGES = {
     twist: { min: 0, max: 2, step: 0.05 },
     streak: { min: 0, max: 3, step: 0.05 },
     speed: { min: 0, max: 6, step: 0.1 },
-    glow: { min: 0.3, max: 2.5, step: 0.05 }
+    glow: { min: 0.3, max: 2.5, step: 0.05 },
+    // on/off switches, kept as 0/1 numbers so they share the address code with the sliders
+    spiral: { min: 0, max: 1, step: 1 },
+    drift: { min: 0, max: 1, step: 1 }
   };
+  var ALLEY_SWITCHES = ["spiral", "drift"];
   var EMBER_RANGES = {
     glow: { min: 0.2, max: 2.5, step: 0.05 },
     turbulence: { min: 0, max: 2.5, step: 0.05 },
@@ -120,7 +132,7 @@ a{color:inherit}
   };
   var KEYS = {
     scene: "scene",
-    alley: { twist: "twist", streak: "streak", speed: "speed", glow: "light" },
+    alley: { twist: "twist", streak: "streak", speed: "speed", glow: "light", spiral: "spiral", drift: "drift" },
     ember: { glow: "heat", ember: "color", turbulence: "turb", bpm: "bpm", state: "shape", morph: "morph" }
   };
   var DEFAULTS = { scene: "alley", alley: ALLEY_DEFAULTS, ember: EMBER_DEFAULTS };
@@ -185,6 +197,8 @@ a{color:inherit}
       for (const k of Object.keys(ALLEY_RANGES)) alley[k] = pickIn(ALLEY_RANGES[k], rand);
       alley.speed = Math.max(alley.speed, 0.8);
       alley.glow = Math.max(alley.glow, 0.8);
+      alley.spiral = p.alley.spiral;
+      alley.drift = p.alley.drift;
       return { ...p, alley };
     }
     return {
@@ -210,7 +224,9 @@ a{color:inherit}
     bpm: "Beat",
     morph: "Change speed",
     state: "Shape",
-    ember: "Ember colour"
+    ember: "Ember colour",
+    spiral: "Spiral",
+    drift: "Camera drift"
   };
   var STATE_LABELS = { cycle: "All in turn", sphere: "Sphere", twin: "Twin", plume: "Plume", torn: "Torn", burst: "Burst" };
   var SCENE_LABELS = { alley: "Alley", ember: "Ash sphere" };
@@ -313,11 +329,30 @@ a{color:inherit}
       });
       knobs.append(el("div", { className: "knob" }, el("label", { htmlFor: id, textContent: LABELS[key] }), out, input));
     };
+    const toggleRow = (key, get2, set, after) => {
+      const id = `k-${key}`;
+      const input = el("input", { id, type: "checkbox", className: "switch" });
+      input.setAttribute("role", "switch");
+      input.addEventListener("change", () => {
+        set(input.checked ? 1 : 0);
+        change();
+        after?.();
+      });
+      controls.push(() => input.checked = get2() > 0.5);
+      knobs.append(el("div", { className: "knob toggle" }, el("label", { htmlFor: id, textContent: LABELS[key] }), input));
+    };
     const buildKnobs = () => {
       controls.length = 0;
       knobs.replaceChildren();
       if (p.scene === "alley") {
-        for (const k of Object.keys(ALLEY_RANGES)) slider(k, ALLEY_RANGES[k], () => p.alley[k], (v) => p = { ...p, alley: { ...p.alley, [k]: v } });
+        const sliders = Object.keys(ALLEY_RANGES).filter((k) => !ALLEY_SWITCHES.includes(k));
+        for (const k of sliders.filter((k2) => k2 !== "twist")) slider(k, ALLEY_RANGES[k], () => p.alley[k], (v) => p = { ...p, alley: { ...p.alley, [k]: v } });
+        toggleRow("spiral", () => p.alley.spiral, (v) => p = { ...p, alley: { ...p.alley, spiral: v } });
+        slider("twist", ALLEY_RANGES.twist, () => p.alley.twist, (v) => p = { ...p, alley: { ...p.alley, twist: v } });
+        const twistRow = knobs.lastElementChild;
+        twistRow.classList.add("sub");
+        controls.push(() => twistRow.hidden = p.alley.spiral < 0.5);
+        toggleRow("drift", () => p.alley.drift, (v) => p = { ...p, alley: { ...p.alley, drift: v } }, () => mountScene());
       } else {
         for (const k of Object.keys(EMBER_RANGES)) slider(k, EMBER_RANGES[k], () => p.ember[k], (v) => p = { ...p, ember: { ...p.ember, [k]: v } });
         const sel = el("select", { id: "k-state" });
@@ -380,8 +415,10 @@ a{color:inherit}
     });
     const reset = el("button", { type: "button", textContent: "Defaults" });
     reset.addEventListener("click", () => {
+      const driftBefore = p.alley.drift;
       p = p.scene === "alley" ? { ...p, alley: DEFAULTS.alley } : { ...p, ember: DEFAULTS.ember };
       change();
+      if (p.scene === "alley" && p.alley.drift !== driftBefore) mountScene();
     });
     const copy = el("button", { type: "button", textContent: "Copy link" });
     copy.addEventListener("click", async () => {
@@ -19655,7 +19692,7 @@ a{color:inherit}
     if (small) d = Math.min(d, 0.6);
     return d;
   }
-  function buildCloud(density = 1) {
+  function buildCloud(density = 1, bend = 1) {
     let seed = 7;
     const rand = () => {
       seed |= 0;
@@ -19684,8 +19721,8 @@ a{color:inherit}
     };
     const wrapZ = (z) => (z % L + L) % L;
     const TAU = 6.2831853;
-    const PX = (z) => 0.45 * Math.sin(z / L * TAU * 2) + 0.2 * Math.sin(z / L * TAU * 3 + 1.3);
-    const PY = (z) => 0.22 * Math.sin(z / L * TAU * 2 + 0.6) + 0.08 * Math.sin(z / L * TAU * 5);
+    const PX = (z) => bend * (0.45 * Math.sin(z / L * TAU * 2) + 0.2 * Math.sin(z / L * TAU * 3 + 1.3));
+    const PY = (z) => bend * (0.22 * Math.sin(z / L * TAU * 2 + 0.6) + 0.08 * Math.sin(z / L * TAU * 5));
     const occ = [];
     const STATION = 3;
     const groundY = (x, z) => {
@@ -20038,7 +20075,8 @@ a{color:inherit}
         if (uPts > 0.5) { vec2 d = gl_PointCoord - 0.5; m = smoothstep(0.5, 0.15, length(d)); }
         gl_FragColor = vec4(vCol * vA * m * uGain, 1.0);
       }`;
-    const cloud = buildCloud(pickDensity());
+    const drift = getProps().drift > 0.5 ? 1 : 0;
+    const cloud = buildCloud(pickDensity(), drift);
     const attach = (geo, stride) => {
       const buf = new InterleavedBuffer(cloud.data, stride);
       geo.setAttribute("aPos", new InterleavedBufferAttribute(buf, 3, 0));
@@ -20124,11 +20162,11 @@ a{color:inherit}
       const glance = Math.pow(Math.sin(t * 0.13 + 0.7), 9) * 0.12;
       const gait = Math.min(1, pace * 1.4);
       const tl = t % 16;
-      const tw = smooth(5, 10, tl) * (1 - smooth(13, 15.8, tl)) * p.twist;
-      const camX = cloud.PX(zc) + Math.sin(stepPhase) * 0.012 * gait;
-      const camY = 1.55 + cloud.PY(zc) + Math.cos(2 * stepPhase) * 8e-3 * gait;
-      const yaw = Math.atan(slope) * 0.85 + glance;
-      const roll = Math.sin(stepPhase) * 25e-4 * gait;
+      const tw = smooth(5, 10, tl) * (1 - smooth(13, 15.8, tl)) * p.twist * (p.spiral > 0.5 ? 1 : 0);
+      const camX = cloud.PX(zc) + Math.sin(stepPhase) * 0.012 * gait * drift;
+      const camY = 1.55 + cloud.PY(zc) + Math.cos(2 * stepPhase) * 8e-3 * gait * drift;
+      const yaw = (Math.atan(slope) * 0.85 + glance) * drift;
+      const roll = Math.sin(stepPhase) * 25e-4 * gait * drift;
       shared.uCamZ.value = camZ;
       shared.uTwist.value = tw;
       shared.uStreak.value = p.streak;

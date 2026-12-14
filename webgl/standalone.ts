@@ -11,6 +11,7 @@
 
 import {
   ALLEY_RANGES,
+  ALLEY_SWITCHES,
   EMBER_COLORS,
   EMBER_RANGES,
   EMBER_STATES,
@@ -34,6 +35,8 @@ const LABELS: Record<string, string> = {
   morph: 'Change speed',
   state: 'Shape',
   ember: 'Ember colour',
+  spiral: 'Spiral',
+  drift: 'Camera drift',
 }
 const STATE_LABELS: Record<string, string> = { cycle: 'All in turn', sphere: 'Sphere', twin: 'Twin', plume: 'Plume', torn: 'Torn', burst: 'Burst' }
 const SCENE_LABELS: Record<Scene, string> = { alley: 'Alley', ember: 'Ash sphere' }
@@ -163,11 +166,34 @@ export function start(initial: Scene, mounts: Partial<Record<Scene, MountFn>>): 
     knobs.append(el('div', { className: 'knob' }, el('label', { htmlFor: id, textContent: LABELS[key] }), out, input))
   }
 
+  /** an on/off switch for a 0/1 knob; `after` runs when it flips (e.g. remount, show/hide a slider) */
+  const toggleRow = (key: string, get: () => number, set: (v: number) => void, after?: () => void) => {
+    const id = `k-${key}`
+    const input = el('input', { id, type: 'checkbox', className: 'switch' })
+    input.setAttribute('role', 'switch')
+    input.addEventListener('change', () => {
+      set(input.checked ? 1 : 0)
+      change()
+      after?.()
+    })
+    controls.push(() => (input.checked = get() > 0.5))
+    knobs.append(el('div', { className: 'knob toggle' }, el('label', { htmlFor: id, textContent: LABELS[key] }), input))
+  }
+
   const buildKnobs = () => {
     controls.length = 0
     knobs.replaceChildren()
     if (p.scene === 'alley') {
-      for (const k of Object.keys(ALLEY_RANGES) as (keyof typeof ALLEY_RANGES)[]) slider(k, ALLEY_RANGES[k], () => p.alley[k], (v) => (p = { ...p, alley: { ...p.alley, [k]: v } }))
+      const sliders = (Object.keys(ALLEY_RANGES) as (keyof typeof ALLEY_RANGES)[]).filter((k) => !(ALLEY_SWITCHES as readonly string[]).includes(k))
+      for (const k of sliders.filter((k) => k !== 'twist')) slider(k, ALLEY_RANGES[k], () => p.alley[k], (v) => (p = { ...p, alley: { ...p.alley, [k]: v } }))
+      // spiral: off by default; its strength (Twist) shows only while it is on
+      toggleRow('spiral', () => p.alley.spiral, (v) => (p = { ...p, alley: { ...p.alley, spiral: v } }))
+      slider('twist', ALLEY_RANGES.twist, () => p.alley.twist, (v) => (p = { ...p, alley: { ...p.alley, twist: v } }))
+      const twistRow = knobs.lastElementChild as HTMLElement
+      twistRow.classList.add('sub')
+      controls.push(() => (twistRow.hidden = p.alley.spiral < 0.5))
+      // drift: off by default = straight path, view locked dead centre; the path is built at mount, so flipping remounts
+      toggleRow('drift', () => p.alley.drift, (v) => (p = { ...p, alley: { ...p.alley, drift: v } }), () => mountScene())
     } else {
       for (const k of Object.keys(EMBER_RANGES) as (keyof typeof EMBER_RANGES)[]) slider(k, EMBER_RANGES[k], () => p.ember[k], (v) => (p = { ...p, ember: { ...p.ember, [k]: v } }))
       const sel = el('select', { id: 'k-state' })
@@ -233,8 +259,10 @@ export function start(initial: Scene, mounts: Partial<Record<Scene, MountFn>>): 
   })
   const reset = el('button', { type: 'button', textContent: 'Defaults' })
   reset.addEventListener('click', () => {
+    const driftBefore = p.alley.drift
     p = p.scene === 'alley' ? { ...p, alley: DEFAULTS.alley } : { ...p, ember: DEFAULTS.ember }
     change()
+    if (p.scene === 'alley' && p.alley.drift !== driftBefore) mountScene()
   })
   const copy = el('button', { type: 'button', textContent: 'Copy link' })
   copy.addEventListener('click', async () => {

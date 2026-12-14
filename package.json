@@ -1,10 +1,10 @@
 {
-  "name": "pointcloud-walk",
+  "name": "stardustbg",
   "version": "1.0.0",
   "private": true,
-  "description": "Two procedural point-cloud scenes (a night alley and a sphere of ash), in plain WebGL and in three.js",
+  "description": "Stardust background: a point-cloud scene drawn live in the browser, locked dead centre, tuned from a hideable Tune panel. Built on pointcloud-walk by Eryk Or\u0142owski (MIT).",
   "license": "MIT",
-  "author": "Eryk Orłowski",
+  "author": "Eryk Or\u0142owski",
   "type": "module",
   "scripts": {
     "build": "node build.mjs"

@@ -66,6 +66,14 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px var(--acc
 select{min-height:40px;padding:0 10px;font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px}
 select option{color:#000}
 .swatches{display:flex;gap:10px;margin-top:4px}
+.knob.toggle{min-height:36px}
+.knob.sub{padding-left:14px;border-left:1px solid var(--edge)}
+.knob[hidden]{display:none}
+input.switch{-webkit-appearance:none;appearance:none;position:relative;width:40px;height:24px;margin:0;border-radius:999px;background:var(--track);cursor:pointer;transition:background .2s}
+input.switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--ink);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+input.switch:checked{background:var(--accent)}
+input.switch:checked::after{transform:translateX(16px);background:#0b0b0c}
+input.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .swatch{display:inline-block;width:32px;height:32px;border-radius:50%;position:relative;cursor:pointer}
 .swatch input{position:absolute;inset:-6px;margin:0;opacity:0;cursor:pointer}
 .swatch:has(input:checked){outline:2px solid var(--ink);outline-offset:3px}
@@ -143,7 +151,7 @@ export function render(scene, variant = 'webgl') {
 <div class="scroll">
 <header><h1>${title}</h1><p class="lead">${blurb} Every setting is in the address, so a copied link opens your version.</p></header>
 <div id="panel"></div>
-<footer>After reels by @adrianaonen and @incrprl.dsgn, made in TouchDesigner; a procedural WebGL take, no scan and no footage. MIT, by Eryk Orłowski. <a href="https://hretheum.com/play/pointcloud">Live version</a>.<br><kbd>T</kbd> tune · <kbd>Esc</kbd> close</footer>
+<footer><kbd>T</kbd> tune · <kbd>Esc</kbd> close</footer>
 </div>
 </aside>
 <script>
