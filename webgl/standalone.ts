@@ -45,6 +45,18 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   return e
 }
 
+/**
+ * Writes the settings into the address. Some hosts (sandboxed previews, about:srcdoc iframes, file viewers) refuse
+ * history changes; there the page keeps working and only the shareable address stops updating.
+ */
+function setAddress(search: string): void {
+  try {
+    history.replaceState(null, '', location.pathname + search)
+  } catch {
+    /* no writable address here: settings still apply, the link just won't carry them */
+  }
+}
+
 type Engine = { setPaused(p: boolean): void; dispose(): void }
 type MountFn = (canvas: HTMLCanvasElement, getProps: () => never) => Engine | null
 
@@ -89,7 +101,7 @@ export function start(initial: Scene, mounts: Partial<Record<Scene, MountFn>>): 
     const q = new URLSearchParams(location.search)
     if (open) q.set('tune', '1')
     else q.delete('tune')
-    history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : ''))
+    setAddress(q.toString() ? `?${q}` : '')
   }
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'))
   addEventListener('keydown', (e) => {
@@ -103,7 +115,7 @@ export function start(initial: Scene, mounts: Partial<Record<Scene, MountFn>>): 
     const q = new URLSearchParams(toQuery(p))
     if (available.length < 2) q.delete(KEYS.scene)
     if (toggle.getAttribute('aria-expanded') === 'true') q.set('tune', '1')
-    history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : ''))
+    setAddress(q.toString() ? `?${q}` : '')
   }
 
   // ---- the scene: a fresh canvas per mount (dispose loses the WebGL context) ----
@@ -226,9 +238,9 @@ export function start(initial: Scene, mounts: Partial<Record<Scene, MountFn>>): 
   })
   const copy = el('button', { type: 'button', textContent: 'Copy link' })
   copy.addEventListener('click', async () => {
-    const q = new URLSearchParams(location.search)
-    q.delete('tune')
-    const url = location.origin + location.pathname + (q.toString() ? `?${q}` : '')
+    const q = new URLSearchParams(toQuery(p))
+    if (available.length < 2) q.delete(KEYS.scene)
+    const url = (location.protocol.startsWith('http') ? location.origin + location.pathname : 'https://hretheum.com/play/pointcloud') + (q.toString() ? `?${q}` : '')
     try {
       await navigator.clipboard.writeText(url)
       copy.textContent = 'Copied'

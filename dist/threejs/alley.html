@@ -220,6 +220,12 @@ a{color:inherit}
     e.append(...kids);
     return e;
   }
+  function setAddress(search) {
+    try {
+      history.replaceState(null, "", location.pathname + search);
+    } catch {
+    }
+  }
   function start(initial, mounts) {
     const stage = document.getElementById("stage");
     const sheet = document.getElementById("tune");
@@ -253,7 +259,7 @@ a{color:inherit}
       const q = new URLSearchParams(location.search);
       if (open) q.set("tune", "1");
       else q.delete("tune");
-      history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
+      setAddress(q.toString() ? `?${q}` : "");
     };
     toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
     addEventListener("keydown", (e) => {
@@ -265,7 +271,7 @@ a{color:inherit}
       const q = new URLSearchParams(toQuery(p));
       if (available.length < 2) q.delete(KEYS.scene);
       if (toggle.getAttribute("aria-expanded") === "true") q.set("tune", "1");
-      history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
+      setAddress(q.toString() ? `?${q}` : "");
     };
     const mountScene = () => {
       engine?.dispose();
@@ -379,9 +385,9 @@ a{color:inherit}
     });
     const copy = el("button", { type: "button", textContent: "Copy link" });
     copy.addEventListener("click", async () => {
-      const q = new URLSearchParams(location.search);
-      q.delete("tune");
-      const url = location.origin + location.pathname + (q.toString() ? `?${q}` : "");
+      const q = new URLSearchParams(toQuery(p));
+      if (available.length < 2) q.delete(KEYS.scene);
+      const url = (location.protocol.startsWith("http") ? location.origin + location.pathname : "https://hretheum.com/play/pointcloud") + (q.toString() ? `?${q}` : "");
       try {
         await navigator.clipboard.writeText(url);
         copy.textContent = "Copied";
